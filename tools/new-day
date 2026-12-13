@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# tools/new-day YEAR DAY
+# Prepares the inputs side of a new day, for any language.
+# Never overwrites an existing file.
+set -euo pipefail
+
+usage() { echo "usage: tools/new-day YEAR DAY" >&2; exit 2; }
+[[ $# -eq 2 && "$1" =~ ^[0-9]{4}$ && "$2" =~ ^[0-9]{1,2}$ ]] || usage
+year="$1"
+day=$((10#$2)) # accept 08 as well as 8
+(( day >= 1 && day <= 25 )) || usage
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+[[ -d "$root/inputs" ]] || { echo "inputs/ is missing; run tools/link-inputs" >&2; exit 1; }
+
+"$root/tools/fetch-input" "$year" "$day"
+
+base=$(printf "%s/inputs/%s/day%02d" "$root" "$year" "$day")
+for file in "$base.answers.txt" "${base}_example-1.input.txt" "${base}_example-1.answers.txt"; do
+  [[ -e "$file" ]] || touch "$file"
+done
+
+echo "input:   $base.input.txt"
+echo "answers: $base.answers.txt"
+echo "example: ${base}_example-1.input.txt"
+echo "         ${base}_example-1.answers.txt"
+echo "puzzle:  https://adventofcode.com/$year/day/$day"
+
+# ---- LANGUAGE HOOK ---------------------------------------------------------
+# A language folder hooks in by providing an executable <lang>/tools/new-day.
+# It's called with the same YEAR DAY and must not overwrite existing files.
+for hook in "$root"/*/tools/new-day; do
+  if [[ -x "$hook" ]]; then
+    "$hook" "$year" "$day"
+  fi
+done
+# ----------------------------------------------------------------------------

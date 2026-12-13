@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# tools/fetch-input YEAR DAY
+# Saves the input into the inputs repo, unless it's already there.
+set -euo pipefail
+
+year="$1"; day="$2"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+out=$(printf "%s/inputs/%s/day%02d.input.txt" "$root" "$year" "$day")
+
+[[ -f "$out" ]] && { echo "input exits: $out"; exit 0; }
+
+mkdir -p "$(dirname "$out")"
+curl -sSf -A "aoc fetch script (dje_git@fastmail.com)" \
+  -b "session=$(cat ~/.config/aoc/session)" \
+  "https://adventofcode.com/${year}/day/${day}/input" -o "$out"
+echo "saved $out; commit it in the inputs repo"
