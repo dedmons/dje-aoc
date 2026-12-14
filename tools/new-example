@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# tools/new-example YEAR DAY [COUNT]
+# Adds COUNT (default 1) empty example input and answers files to a day, using the next
+# free numbers. Never overwrites an existing file.
+set -euo pipefail
+
+usage() { echo "usage: tools/new-example YEAR DAY [COUNT]" >&2; exit 2; }
+[[ $# -ge 2 && $# -le 3 && "$1" =~ ^[0-9]{4}$ && "$2" =~ ^[0-9]{1,2}$ ]] || usage
+[[ "${3:-1}" =~ ^[1-9][0-9]?$ ]] || usage
+year="$1"
+day=$((10#$2)) # accept 08 as well as 8
+count="${3:-1}"
+(( day >= 1 && day <= 25 )) || usage
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+[[ -d "$root/inputs" ]] || { echo "inputs/ is missing; run tools/link-inputs" >&2; exit 1; }
+
+base=$(printf "%s/inputs/%s/day%02d" "$root" "$year" "$day")
+[[ -e "$base.answers.txt" ]] || {
+  echo "day $day of $year isn't set up; run tools/new-day $year $day" >&2
+  exit 1
+}
+
+# Fill the first gap, as a runner may stop looking at the first missing number.
+n=1
+while (( count > 0 )); do
+  example="${base}_example-$n"
+  if [[ ! -e "$example.input.txt" ]]; then
+    touch "$example.input.txt"
+    [[ -e "$example.answers.txt" ]] || touch "$example.answers.txt"
+    echo "example: $example.input.txt"
+    echo "         $example.answers.txt"
+    count=$((count - 1))
+  fi
+  n=$((n + 1))
+done

@@ -37,6 +37,8 @@ You are the toolsmith and language tutor; I am the solver.
   no answer to check for that part.
 - `tools/new-day` creates the first example and the answers files empty; an empty input
   file means not filled in yet.
+- `tools/new-example YEAR DAY [COUNT]` adds more empty example pairs, numbered from the
+  first free number.
 - Solutions read inputs through this path. Never copy input data, examples or puzzle
   text into this repo.
 

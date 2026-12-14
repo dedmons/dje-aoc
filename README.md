@@ -48,6 +48,8 @@ If fetching starts failing, the cookie may have expired; log in and copy it agai
 1. `tools/new-day 2026 1` fetches the input and creates empty example and answers files.
 2. Paste the example from the puzzle into `inputs/2026/day01_example-1.input.txt`, and its
    answers into `inputs/2026/day01_example-1.answers.txt`.
+   If there are more examples, `tools/new-example 2026 1` adds the next pair of empty files;
+   `tools/new-example 2026 1 3` adds three.
 3. Solve it.
 4. Fill in `inputs/2026/day01.answers.txt`.
 5. Commit in both repos: the solution here, the input files in the inputs repo.
