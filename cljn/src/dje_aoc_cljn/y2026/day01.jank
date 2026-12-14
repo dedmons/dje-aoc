@@ -1,0 +1,18 @@
+(ns dje-aoc-cljn.y2026.day01
+  (:require [dje-aoc-cljn.utils :as utils]))
+
+(defn- by-frequency-desc [input]
+  (->> (utils/parse-lines input :int)
+       (frequencies)
+       (sort-by val >)
+       (keys)))
+
+(defn part-1 [input]
+  (->> (by-frequency-desc input)
+       (take 3)
+       (reduce *')))
+
+(defn part-2 [input]
+  (->> (by-frequency-desc input)
+       (take-last 3)
+       (reduce *')))

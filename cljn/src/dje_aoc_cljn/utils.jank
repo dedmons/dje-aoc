@@ -10,7 +10,7 @@
   (case parse-fn
     :int   parse-long
     :chars vec
-    :words (words % word-sep)
+    :words #(words % word-sep)
     nil    identity
     parse-fn))
 
@@ -28,7 +28,7 @@
                       n)))]
     (loop [start 0
            acc (transient [])]
-      (let [end (str/indexOf input "\n" start)]
-        (if (or (neg? end) (>= end len))
+      (let [end (str/index-of input "\n" start)]
+        (if (or (nil? end) (>= end len))
           (persistent! (conj! acc (f (subs input start len))))
           (recur (inc end) (conj! acc (f (subs input start end)))))))))
