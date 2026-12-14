@@ -1,0 +1,34 @@
+(ns dje-aoc-cljn.utils
+  "Common utility functions for AoC solutions"
+  (:require [clojure.string :as str]))
+
+(defn words
+  ([s] (str/split s #"\s+"))
+  ([s word-sep] (str/split s (or word-sep #"\s+"))))
+
+(defn- parser-fn [parse-fn word-sep]
+  (case parse-fn
+    :int   parse-long
+    :chars vec
+    :words (words % word-sep)
+    nil    identity
+    parse-fn))
+
+(defn parse-input
+  [s & [parse-fn word-sep]]
+  (let [f (parser-fn parse-fn word-sep)]
+    (f s)))
+
+(defn parse-lines
+  [input & [parse-fn word-sep]]
+  (let [f   (parser-fn parse-fn word-sep)
+        len (long (loop [n (count input)]
+                    (if (and (pos? n) (= \newline (nth input (dec n))))
+                      (recur (dec n))
+                      n)))]
+    (loop [start 0
+           acc (transient [])]
+      (let [end (str/indexOf input "\n" start)]
+        (if (or (neg? end) (>= end len))
+          (persistent! (conj! acc (f (subs input start len))))
+          (recur (inc end) (conj! acc (f (subs input start end)))))))))

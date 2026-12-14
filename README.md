@@ -60,6 +60,6 @@ year, and a column when starting a language; `–` means not started.
 The last day's second star has no puzzle, so count it once the rest of the year is done
 in that language.
 
-| Year |
-| --- |
-| 2026 |
+| Year | cljn |
+| --- | --- |
+| 2026 | – |

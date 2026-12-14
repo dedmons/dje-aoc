@@ -1,0 +1,13 @@
+(ns dje-aoc-cljn.resolver-test
+  (:require [clojure.test :refer [deftest is]]
+            [dje-aoc-cljn.resolver :as resolver]))
+
+(deftest names
+  (is (= 'dje-aoc-cljn.y2026.day03 (resolver/day-ns 2026 3)))
+  (is (= "src/dje_aoc_cljn/y2026/day12.jank" (resolver/source-path 2026 12))))
+
+(deftest answers
+  (is (= ["1" "2"] (resolver/parse-answers "1\n2\n")))
+  (is (= ["1" nil] (resolver/parse-answers "1\n")))
+  (is (= [nil "2"] (resolver/parse-answers "\n2\n")))
+  (is (= [nil nil] (resolver/parse-answers ""))))

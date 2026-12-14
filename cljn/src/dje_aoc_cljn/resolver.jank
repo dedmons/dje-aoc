@@ -1,0 +1,92 @@
+(ns dje-aoc-cljn.resolver
+  "Maps a year and day to its namespace, source file, part functions and inputs.
+  Paths are relative to cljn/, where lein runs jank."
+  (:require [clojure.string :as str]))
+
+(def source-root "src/dje_aoc_cljn")
+(def inputs-root "../inputs")
+
+(defn- exists? [path]
+  (cpp/std.filesystem.exists (cpp/cast (:* (:const char)) path)))
+
+;; Names
+
+(defn day-name [day]
+  (format "day{:02}" day))
+
+(defn day-ns [year day]
+  (symbol (str "dje-aoc-cljn.y" year "." (day-name day))))
+
+(defn source-path [year day]
+  (str source-root "/y" year "/" (day-name day) ".jank"))
+
+;; Discovery
+
+(defn years
+  "Every year that has a source folder, oldest first."
+  []
+  (filterv #(exists? (str source-root "/y" %)) (range 2015 2100)))
+
+(defn days
+  "Every day of the year that has a source file, in order."
+  [year]
+  (filterv #(exists? (source-path year %)) (range 1 26)))
+
+;; Solutions
+
+(defn parts
+  "Loads the day's namespace and returns its [part-1 part-2] vars."
+  [year day]
+  (let [ns-sym (day-ns year day)]
+    (when-not (exists? (source-path year day))
+      (throw (ex-info (str "No solution file: " (source-path year day)) {})))
+    (require ns-sym)
+    (mapv (fn [part]
+            (or (resolve (symbol (str ns-sym) part))
+                (throw (ex-info (str ns-sym " doesn't define " part) {}))))
+          ["part-1" "part-2"])))
+
+;; Inputs
+
+(defn parse-answers
+  "Returns [part-1 part-2] from the text of an answers file, nil where blank."
+  [text]
+  (let [[one two] (str/split-lines text)]
+    (mapv #(when-not (str/blank? %) (str/trim %)) [one two])))
+
+(defn- load-case
+  "Returns the named case, or nil if its input is missing or not filled in."
+  [year file-name label]
+  (let [base    (str inputs-root "/" year "/" file-name)
+        input   (str base ".input.txt")
+
+        answers (str base ".answers.txt")
+        text    (when (exists? input) (slurp input))]
+    (when-not (empty? text)
+      {:label   label
+       :input   text
+       :answers (parse-answers (if (exists? answers) (slurp answers) ""))})))
+
+(defn cases
+  "Returns the day's examples in order, then its puzzle input."
+  [year day]
+  (let [example  #(str (day-name day) "_example-" %)
+        present? #(exists? (str inputs-root "/" year "/" (example %) ".input.txt"))
+        examples (mapv #(load-case year (example %) (str "example-" %))
+                       (take-while present? (iterate inc 1)))]
+    (filterv some? (conj examples (load-case year (day-name day) "input")))))
+
+(defn checks
+  "Returns one map per part to run. The puzzle input always runs both parts; an
+  example runs only the parts it has an answer for, as it may not suit the other."
+  [year day]
+  (let [fns (parts year day)]
+    (vec (for [{:keys [label input answers]} (cases year day)
+               idx [0 1]
+               :let [expected (nth answers idx)]
+               :when (or expected (= label "input"))]
+           {:label    label
+            :part     (inc idx)
+            :f        (nth fns idx)
+            :input    input
+            :expected expected}))))

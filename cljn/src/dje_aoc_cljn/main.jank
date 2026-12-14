@@ -1,0 +1,66 @@
+(ns dje-aoc-cljn.main
+  "Runs one day, or every day of a year, and checks the saved answers."
+  (:require [dje-aoc-cljn.resolver :as resolver]))
+
+(defn run-check
+  "Runs one check, adding its :actual result as a string (nil if the part isn't
+  written yet), :status and elapsed :ms."
+  [{:keys [f input expected] :as check}]
+  (let [start  (cpp/jank.runtime.current_time)
+        result (f input)
+        ;; Inside the timing, so that a lazy result is fully computed.
+        actual (when (some? result) (str result))
+        end    (cpp/jank.runtime.current_time)]
+    (assoc check
+           :actual actual
+           :ms     (/ (- end start) 1000000.0)
+           :status (cond
+                     (nil? actual)       :unsolved
+                     (nil? expected)     :unchecked
+                     (= actual expected) :pass
+                     :else               :fail))))
+
+(defn- describe [{:keys [status actual expected]}]
+  (case status
+    :unsolved  "- not solved"
+    :unchecked (str "? " actual)
+    :pass      (str "✓ " actual)
+    :fail      (str "✗ " actual " (expected " expected ")")))
+
+(defn- run-day
+  "Runs and prints a day. Returns its results."
+  [year day]
+  (println (str year " " (resolver/day-name day)))
+  (let [checks (resolver/checks year day)]
+    (when (empty? checks)
+      (println "  nothing to run: no input, or no example answers"))
+    (mapv (fn [check]
+            (let [{:keys [label part ms] :as result} (run-check check)]
+              (println (format "  {:<10} part {}  {:>10.3f} ms  {}"
+                               label part ms (describe result)))
+              result))
+          checks)))
+
+(defn- fail! [message]
+  (println message)
+  (cpp/exit (cpp/int 2)))
+
+(defn -main [& args]
+  (let [[year day] (map parse-long args)]
+    (cond
+      (or (not (<= 1 (count args) 2))
+          (nil? year)
+          (and (= 2 (count args)) (nil? day)))
+      (fail! "usage: lein run YEAR [DAY]")
+
+      (empty? (if day
+                (filter #(= day %) (resolver/days year))
+                (resolver/days year)))
+      (fail! (str "No solution found for " year (when day (str " day " day))
+                  "; create one with tools/new-day"))
+
+      :else
+      (let [results (vec (mapcat #(run-day year %)
+                                 (if day [day] (resolver/days year))))]
+        (when (some #(= :fail (:status %)) results)
+          (cpp/exit (cpp/int 1)))))))

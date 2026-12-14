@@ -1,0 +1,51 @@
+(ns dje-aoc-cljn.answers-test
+  "Checks every day against its saved example and puzzle answers."
+  (:include "jank/util/try.hpp") ; for print_exception
+  (:require [clojure.test :refer [deftest is testing]]
+            [dje-aoc-cljn.main :as main]
+            [dje-aoc-cljn.resolver :as resolver]))
+
+(defn- thrown-message
+  "Returns the message of an ex-info, or any other thrown value as text."
+  [e]
+  ;; In jank, ex-message throws unless it's given an ex-info.
+  (try
+    (ex-message e)
+    (catch cpp/std.exception _
+      (pr-str e))))
+
+(defn- attempt
+  "Calls f and returns {:value result}, or {:error message} if it throws, so that
+  one broken day doesn't stop the rest."
+  [f]
+  (try
+    {:value (f)}
+    (catch cpp/jank.runtime.object_ref e
+      {:error (thrown-message e)})
+    (catch cpp/std.exception e
+      {:error (str (.what e))})
+    ;; jank's own errors, such as a day that doesn't compile. Print the full
+    ;; report, as the message alone doesn't say where the problem is.
+    (catch cpp/jank.error_ref e
+      (cpp/jank.util.print_exception e)
+      {:error (str (.-message (cpp/* e)))})))
+
+(defn- test-check [{:keys [label part expected] :as check}]
+  (testing (str label " part " part)
+    (let [{:keys [value error]} (attempt #(main/run-check check))]
+      (if error
+        (is (nil? error) "This part threw an error")
+        (is (= expected (:actual value)))))))
+
+(defn- test-day [year day]
+  (testing (str year " " (resolver/day-name day))
+    (let [{:keys [value error]} (attempt #(resolver/checks year day))]
+      (is (nil? error) "This day couldn't be loaded")
+      (doseq [check value
+              :when (:expected check)]
+        (test-check check)))))
+
+(deftest saved-answers
+  (doseq [year (resolver/years)
+          day  (resolver/days year)]
+    (test-day year day)))

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# cljn/tools/new-day YEAR DAY
+# Creates the solution stub for a day. Never overwrites an existing file.
+# The shared tools/new-day calls this after preparing the inputs.
+set -euo pipefail
+
+usage() { echo "usage: cljn/tools/new-day YEAR DAY" >&2; exit 2; }
+[[ $# -eq 2 && "$1" =~ ^[0-9]{4}$ && "$2" =~ ^[0-9]{1,2}$ ]] || usage
+year="$1"
+day=$((10#$2)) # accept 08 as well as 8
+(( day >= 1 && day <= 25 )) || usage
+
+project="$(cd "$(dirname "$0")/.." && pwd)"
+name=$(printf "day%02d" "$day")
+file="$project/src/dje_aoc_cljn/y$year/$name.jank"
+
+if [[ -e "$file" ]]; then
+  echo "cljn:    $file (already exists)"
+  exit 0
+fi
+
+mkdir -p "$(dirname "$file")"
+cat > "$file" <<STUB
+(ns dje-aoc-cljn.y$year.$name)
+
+(defn part-1 [input]
+  nil)
+
+(defn part-2 [input]
+  nil)
+STUB
+echo "cljn:    $file"
