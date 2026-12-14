@@ -1,0 +1,31 @@
+(ns dje-aoc-cljn.y2026.day02
+  (:require [clojure.string :as str]))
+
+(def waypoints "roygbv")
+
+(defn waypoint-dist
+  "Use (inc (mod (dec x) N)) to get 1 - N"
+  [curr nxt]
+  (let [start         (str/index-of waypoints curr)
+        end           (str/index-of waypoints nxt)
+        num-waypoints (count waypoints)]
+    (inc (mod (dec (- end start)) num-waypoints))))
+
+(defn distance-reducer
+  [{:keys [curr travelled]} nxt]
+  {:curr nxt :travelled (+' travelled (waypoint-dist curr nxt))})
+
+(defn program-distance [input]
+  (->> input
+       (reduce distance-reducer {:curr \r :travelled 0})
+       :travelled))
+
+(defn part-1 [input]
+  (program-distance (str/trim input)))
+
+(def part-2-sort-order "rvbgyo")
+
+(defn part-2 [input]
+  (->> (str/trim input)
+       (sort-by #(str/index-of part-2-sort-order %))
+       program-distance))
